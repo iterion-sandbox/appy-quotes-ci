@@ -45,3 +45,30 @@ jobs:
             ${{ steps.image.outputs.name }}:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # The cluster pulls anonymously, so the package must be public. GHCR
+      # packages default to private; try to flip visibility with the run's
+      # package-admin token. Best-effort + diagnostic — never fails the build.
+      - name: Ensure package is public
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          org="${GITHUB_REPOSITORY%%/*}"
+          pkg="${GITHUB_REPOSITORY##*/}"
+          echo "org=$org pkg=$pkg"
+          echo "== current package (org endpoint) =="
+          curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/orgs/$org/packages/container/$pkg" | head -c 800; echo
+          for method in PATCH PUT; do
+            for path in "/orgs/$org/packages/container/$pkg/visibility" \
+                        "/user/packages/container/$pkg/visibility"; do
+              code=$(curl -s -o /tmp/resp -w '%{http_code}' -X "$method" \
+                -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                "https://api.github.com$path" -d '{"visibility":"public"}')
+              echo "== $method $path -> HTTP $code =="; cat /tmp/resp 2>/dev/null; echo
+            done
+          done
+          echo "== visibility after attempts =="
+          curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/orgs/$org/packages/container/$pkg" | grep -o '"visibility":"[^"]*"' || true
