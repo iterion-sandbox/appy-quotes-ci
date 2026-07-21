@@ -1,10 +1,11 @@
 name: build-and-push
 
-# Build the container image on every push to the default branch and push it to
-# this repository's container registry (GHCR), tagged with the commit SHA.
+# Build the container image on every push to the default branch (and to appy/*
+# deploy branches) and push it to this repository's container registry (GHCR),
+# tagged with the commit SHA.
 on:
   push:
-    branches: [main]
+    branches: [main, "appy/**"]
 
 concurrency:
   group: docker-${{ github.ref }}
