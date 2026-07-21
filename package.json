@@ -1,0 +1,16 @@
+{
+  "name": "quote-service",
+  "version": "1.0.0",
+  "description": "A tiny public random-quote web service with no database, no auth, and no external API calls.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "private": true
+}
